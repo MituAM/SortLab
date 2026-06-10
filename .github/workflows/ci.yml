@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Cache JUnit standalone JAR
+        id: cache-junit
+        uses: actions/cache@v4
+        with:
+          path: lib/junit.jar
+          key: junit-platform-console-standalone-1.10.2
+
+      - name: Download JUnit standalone
+        if: steps.cache-junit.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p lib
+          curl -fsSL -o lib/junit.jar \
+            https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.10.2/junit-platform-console-standalone-1.10.2.jar
+
+      - name: Compile application
+        run: javac *.java
+
+      - name: Compile tests
+        run: javac -cp .:lib/junit.jar -d . test/SortsTest.java
+
+      - name: Run unit tests
+        run: java -jar lib/junit.jar execute --class-path . --scan-class-path
+
+      # Integration tests pipe menu choices to the interactive program and verify
+      # the outputs. The main menu sends "3" to quit after each sub-task.
+
+      - name: Integration — analysis report contains expected header
+        run: printf '1\n3\n' | java SortLab sample-data.txt | grep -q "Complexity analysis"
+
+      - name: Integration — bubble sort output is sorted
+        run: |
+          printf '2\n1\n3\n' | java SortLab sample-data.txt
+          sort -n -c sample-data.sorted.txt
+
+      - name: Integration — insertion sort output is sorted
+        run: |
+          printf '2\n2\n3\n' | java SortLab sample-data.txt
+          sort -n -c sample-data.sorted.txt
+
+      - name: Integration — merge sort output is sorted
+        run: |
+          printf '2\n3\n3\n' | java SortLab sample-data.txt
+          sort -n -c sample-data.sorted.txt
+
+      - name: Integration — quick sort output is sorted
+        run: |
+          printf '2\n4\n3\n' | java SortLab sample-data.txt
+          sort -n -c sample-data.sorted.txt
+
+      - name: Integration — missing argument prints usage message
+        run: java SortLab | grep -q "Usage:"
