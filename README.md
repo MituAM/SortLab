@@ -1,4 +1,4 @@
-# SortLab
+# SortLab [![CI](https://github.com/MituAM/SortLab/actions/workflows/ci.yml/badge.svg)](https://github.com/MituAM/SortLab/actions/workflows/ci.yml)
 
 A small, dependency-free Java console application for exploring classic sorting
 algorithms. Point it at a file of numbers and it will:
